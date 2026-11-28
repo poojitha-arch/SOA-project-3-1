@@ -1,3 +1,4 @@
+
 package com.precision.gateway.security;
 
 import org.springframework.cloud.gateway.filter.GatewayFilterChain;
@@ -7,11 +8,11 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
 import org.springframework.web.server.ServerWebExchange;
+
 import reactor.core.publisher.Mono;
 
 @Component
-public class JwtAuthenticationFilter
-        implements GlobalFilter, Ordered {
+public class JwtAuthenticationFilter implements GlobalFilter, Ordered {
 
     private final JwtUtil jwtUtil;
 
@@ -24,72 +25,65 @@ public class JwtAuthenticationFilter
             ServerWebExchange exchange,
             GatewayFilterChain chain) {
 
-        String path =
-                exchange.getRequest()
-                        .getURI()
-                        .getPath();
+        String path = exchange.getRequest()
+                .getURI()
+                .getPath();
 
-        
-        if (path.startsWith("/api/auth/")) {
+        // 1. Skip JWT validation for authentication APIs
+        if (path.equals("/api/auth") ||
+                path.startsWith("/api/auth/")) {
+
             return chain.filter(exchange);
         }
 
-        String authHeader =
-                exchange.getRequest()
-                        .getHeaders()
-                        .getFirst(HttpHeaders.AUTHORIZATION);
+        // 2. Get Authorization header
+        String authHeader = exchange.getRequest()
+                .getHeaders()
+                .getFirst(HttpHeaders.AUTHORIZATION);
 
-       
+        // 3. Check Bearer token
         if (authHeader == null ||
                 !authHeader.startsWith("Bearer ")) {
 
             exchange.getResponse()
-                    .setStatusCode(
-                            HttpStatus.UNAUTHORIZED
-                    );
+                    .setStatusCode(HttpStatus.UNAUTHORIZED);
 
-            return exchange.getResponse()
-                    .setComplete();
+            return exchange.getResponse().setComplete();
         }
 
-        String token =
-                authHeader.substring(7);
+        // 4. Extract token
+        String token = authHeader.substring(7);
 
+        // 5. Validate token
         if (!jwtUtil.isTokenValid(token)) {
 
             exchange.getResponse()
-                    .setStatusCode(
-                            HttpStatus.UNAUTHORIZED
-                    );
+                    .setStatusCode(HttpStatus.UNAUTHORIZED);
 
-            return exchange.getResponse()
-                    .setComplete();
+            return exchange.getResponse().setComplete();
         }
 
-        String username =
-                jwtUtil.extractUsername(token);
+        // 6. Extract username and role
+        String username = jwtUtil.extractUsername(token);
 
-        String role =
-                jwtUtil.extractRole(token);
+        String role = jwtUtil.extractRole(token);
 
-        var modifiedRequest =
-                exchange.getRequest()
-                        .mutate()
-                        .header(
-                                "X-Auth-Username",
-                                username
-                        )
-                        .header(
-                                "X-Auth-Role",
-                                role
-                        )
-                        .build();
+        // 7. Forward trusted authentication headers
+        var modifiedRequest = exchange.getRequest()
+                .mutate()
+                .headers(headers -> {
+                    headers.remove("X-Auth-Username");
+                    headers.remove("X-Auth-Role");
+                })
+                .header("X-Auth-Username", username)
+                .header("X-Auth-Role", role)
+                .build();
 
-        var modifiedExchange =
-                exchange.mutate()
-                        .request(modifiedRequest)
-                        .build();
+        var modifiedExchange = exchange.mutate()
+                .request(modifiedRequest)
+                .build();
 
+        // 8. Forward request
         return chain.filter(modifiedExchange);
     }
 

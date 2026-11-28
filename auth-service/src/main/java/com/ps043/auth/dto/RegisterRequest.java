@@ -1,5 +1,6 @@
 package com.ps043.auth.dto;
 
+import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 
 public class RegisterRequest {
@@ -9,6 +10,10 @@ public class RegisterRequest {
 
     @NotBlank
     private String password;
+
+    @NotBlank
+    @Email
+    private String email;
 
     private String role = "FARMER";
 
@@ -26,6 +31,14 @@ public class RegisterRequest {
 
     public void setPassword(String password) {
         this.password = password;
+    }
+
+    public String getEmail() {
+        return email;
+    }
+
+    public void setEmail(String email) {
+        this.email = email;
     }
 
     public String getRole() {

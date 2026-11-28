@@ -1,0 +1,13 @@
+$kind: http-request
+name: http://localhost:8081/api/auth/failed-login
+description: ""
+url: http://localhost:8081/api/auth/failed-login?username=testuser
+method: POST
+queryParams:
+  username: testuser
+body:
+  type: json
+  content: ""
+auth:
+  type: noauth
+order: 1791037829081

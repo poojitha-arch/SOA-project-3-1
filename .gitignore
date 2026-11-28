@@ -1,0 +1,22 @@
+# Java
+*.class
+
+# Maven
+target/
+.mvn/wrapper/maven-wrapper.jar
+
+# Eclipse / Spring Tools
+.metadata/
+.settings/
+.classpath
+.project
+
+# IntelliJ
+.idea/
+*.iml
+
+# Logs
+*.log
+
+# Environment files
+.env
